@@ -3,23 +3,41 @@ spring:
     name: order
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/order?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/order?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true&useServerPrepStmts=true&cachePrepStmts=true
     username: root
     password: 202430904
+    hikari:
+      # 连接池配置优化
+      maximum-pool-size: 50
+      minimum-idle: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+      # 批量操作优化
+      data-source-properties:
+        cachePrepStmts: true
+        prepStmtCacheSize: 250
+        prepStmtCacheSqlLimit: 2048
+        useServerPrepStmts: true
+        rewriteBatchedStatements: true
   data:
     redis:
       host: 127.0.0.1
       port: 32768
+
 # MyBatis-Plus配置
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.jingxu.taobaodemo.entity
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 关闭SQL日志，提升性能
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
   global-config:
     db-config:
       id-type: auto
+
 # MyBatis-Plus扫描配置
 mybatis-plus-plus:
   scan-packages: com.jingxu.taobaodemo.mapper
@@ -32,10 +50,22 @@ rocketmq:
     send-message-timeout: 3000
     retry-times-when-send-failed: 2
 
-# 日志配置
+# 日志配置 - 优化性能
 logging:
   level:
-    com.jingxu.taobaodemo: debug
-    org.springframework.web: debug
+    root: WARN
+    com.jingxu.taobaodemo: INFO
+    com.jingxu.taobaodemo.service: INFO
+    com.jingxu.taobaodemo.mq: WARN
+    org.springframework: WARN
+    org.springframework.web: WARN
+    org.apache.rocketmq: WARN
+    org.redisson: WARN
+    com.zaxxer.hikari: WARN
+    org.mybatis: WARN
+    com.baomidou: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
 server:
-  port: 18088
+  port: 18086

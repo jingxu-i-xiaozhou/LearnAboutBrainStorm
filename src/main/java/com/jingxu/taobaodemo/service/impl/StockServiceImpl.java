@@ -35,9 +35,10 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
     @Override
     public Result decreaseStock(StockDto stockDto) {
         try {
-            log.info("开始处理库存扣减请求: {}", stockDto);
+            // 压测时关闭此日志
+            // log.debug("处理库存扣减请求: {}", stockDto);
             
-            RMapCache<Long, Integer> redisStock = redissonClient.getMapCache("Stock");
+        RMapCache<Long, Integer> redisStock = redissonClient.getMapCache("Stock");
             writeCache(redisStock);
         //拿到商品信息
         Map<Long, Integer> items = stockDto.getItems();
@@ -72,27 +73,40 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                         .toArray(RLock[]::new)
         );
         try {
-            boolean locked = multiLock.tryLock(5, 10, TimeUnit.SECONDS);
+            // 优化锁参数：waitTime=50ms, leaseTime=2000ms
+            // 更快的失败策略，减少等待时间
+            boolean locked = multiLock.tryLock(50, 2000, TimeUnit.MILLISECONDS);
             if (locked) {
-                boolean decreased = decreaseStockInRedis(items, redisStock);
-                if (decreased) {
-                    List<Stock> stocks = new ArrayList<>();
-                    items.forEach((k, v) -> {
-                        String flag = UUID.randomUUID().toString().replaceAll("-", "");
-                        Stock stock = getStock(k);
-                        if (stock != null) {
-                            // 更新库存数量为扣减后的数量
-                            Integer currentStock = redisStock.get(k);
-                            stock.setQuantity(currentStock);
-                            stock.setFlag(flag);
-                            stock.setUpdateTime(LocalDateTime.now());
-                            stocks.add(stock);
-                        }
-                    });
-                    rocketMQTemplate.convertAndSend("toMySql", stocks);
-                } else {
-                    log.error("扣减库存失败！");
+                try {
+                    boolean decreased = decreaseStockInRedis(items, redisStock);
+                    if (decreased) {
+                        List<Stock> stocks = new ArrayList<>();
+                        items.forEach((k, v) -> {
+                            String flag = UUID.randomUUID().toString().replaceAll("-", "");
+                            Stock stock = getStock(k);
+                            if (stock != null) {
+                                // 更新库存数量为扣减后的数量
+                                Integer currentStock = redisStock.get(k);
+                                stock.setQuantity(currentStock);
+                                stock.setFlag(flag);
+                                stock.setUpdateTime(LocalDateTime.now());
+                                stocks.add(stock);
+                            }
+                        });
+                        // 异步发送消息，不阻塞主流程
+                        rocketMQTemplate.convertAndSend("toMySql", stocks);
+                    } else {
+                        log.error("扣减库存失败！");
+                        return Result.error("库存扣减失败");
+                    }
+                } catch (Exception e) {
+                    log.error("库存扣减过程中发生异常: {}", e.getMessage());
+                    return Result.error("库存扣减异常");
                 }
+            } else {
+                // 获取锁失败，快速返回
+                log.warn("获取锁失败，系统繁忙");
+                return Result.error("系统繁忙，请稍后重试");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -132,10 +146,12 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
         }
         return true;
     }
+    
     public void writeCache(RMapCache<Long, Integer> redisStock) {
         // 检查缓存是否已存在，避免重复预热
         if (!redisStock.isEmpty()) {
-            log.debug("缓存已存在，跳过预热");
+            // 压测时关闭此日志
+            // log.debug("缓存已存在，跳过预热");
             return;
         }
         Map<Long, Integer> collect = baseMapper.selectList(new LambdaQueryWrapper<>()).stream()
@@ -145,6 +161,6 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
             cnt.getAndIncrement();
             redisStock.put(k, v, 15, TimeUnit.MINUTES);
         });
-        log.debug("预热商品数量: {} ", cnt.get());
+        log.info("预热商品数量: {} ", cnt.get());
     }
 }

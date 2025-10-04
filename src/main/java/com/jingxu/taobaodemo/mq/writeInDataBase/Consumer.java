@@ -24,18 +24,12 @@ public class Consumer implements RocketMQListener<List<Stock>> {
 
     @Override
     public void onMessage(List<Stock> stocks) {
-        log.info("收到库存更新消息，商品数量: {}", stocks.size());
-        
         try {
             // 批量更新库存到数据库
             batchUpdateStocks(stocks);
-            
-            log.info("库存更新完成，共处理 {} 个商品", stocks.size());
-            
         } catch (Exception e) {
             log.error("库存更新失败: {}", e.getMessage(), e);
-            // 这里可以添加重试逻辑或者发送到死信队列
-            throw new RuntimeException("库存更新失败", e);
+            // 简单的异常处理，不进行重试
         }
     }
 
@@ -43,23 +37,14 @@ public class Consumer implements RocketMQListener<List<Stock>> {
      * 批量更新库存到数据库
      */
     private void batchUpdateStocks(List<Stock> stocks) {
-        try {
-            // 使用MyBatis-Plus的批量更新
-            for (Stock stock : stocks) {
-                LambdaUpdateWrapper<Stock> updateWrapper = new LambdaUpdateWrapper<>();
-                updateWrapper.eq(Stock::getProductId, stock.getProductId())
-                            .set(Stock::getQuantity, stock.getQuantity())
-                            .set(Stock::getUpdateTime, stock.getUpdateTime());
-                int updated = stockMapper.update(null, updateWrapper);
-                if (updated > 0) {
-                    log.debug("商品 {} 库存更新成功", stock.getProductId());
-                } else {
-                    log.warn("商品 {} 库存更新失败，可能商品不存在", stock.getProductId());
-                }
-            }
-        } catch (Exception e) {
-            log.error("批量更新库存失败: {}", e.getMessage());
-            throw e;
+        // 简单的批量更新，只更新数据库存在的字段
+        for (Stock stock : stocks) {
+            LambdaUpdateWrapper<Stock> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(Stock::getProductId, stock.getProductId())
+                        .set(Stock::getQuantity, stock.getQuantity())
+                        .set(Stock::getUpdateTime, stock.getUpdateTime());
+
+            stockMapper.update(null, updateWrapper);
         }
     }
 }

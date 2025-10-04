@@ -33,4 +33,13 @@ public class Stock {
         this.productId = productId;
         this.quantity = quantity;
     }
+
+    public Stock(Long stockId, Long productId, String productName, Integer quantity, LocalDateTime updateTime, LocalDateTime createTime) {
+        this.stockId = stockId;
+        this.productId = productId;
+        this.productName = productName;
+        this.quantity = quantity;
+        this.updateTime = updateTime;
+        this.createTime = createTime;
+    }
 }
