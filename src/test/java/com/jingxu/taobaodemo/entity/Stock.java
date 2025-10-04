@@ -1,0 +1,29 @@
+package com.jingxu.taobaodemo.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@NoArgsConstructor
+@AllArgsConstructor
+@Data
+@TableName("stock")
+public class Stock {
+    @TableId(value = "stock_id", type = IdType.AUTO)
+    private Long stockId;
+    private Long productId;
+    private String productName;
+    private Integer quantity;
+    @TableField("updated_at")
+    private LocalDateTime updateTime;
+    @TableField("created_at")
+    private LocalDateTime createTime;
+    @TableField(exist = false)
+    private String flag;
+}

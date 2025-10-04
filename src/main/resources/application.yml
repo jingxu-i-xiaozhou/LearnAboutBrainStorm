@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: order
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/order?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 202430904
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 32768
+# MyBatis-Plus配置
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.jingxu.taobaodemo.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+# MyBatis-Plus扫描配置
+mybatis-plus-plus:
+  scan-packages: com.jingxu.taobaodemo.mapper
+
+# RocketMQ配置
+rocketmq:
+  name-server: 101.42.157.163:9876
+  producer:
+    group: stock-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+
+# 日志配置
+logging:
+  level:
+    com.jingxu.taobaodemo: debug
+    org.springframework.web: debug
+server:
+  port: 18088
