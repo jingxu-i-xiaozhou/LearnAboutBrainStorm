@@ -7,20 +7,24 @@ spring:
     username: root
     password: 202430904
     hikari:
-      # 连接池配置优化
-      maximum-pool-size: 50
-      minimum-idle: 10
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
+      # 高并发优化 - 增加连接池大小
+      maximum-pool-size: 100  # 从50增加到100
+      minimum-idle: 20        # 从10增加到20
+      connection-timeout: 20000  # 减少连接超时时间
+      idle-timeout: 300000
+      max-lifetime: 1200000
       leak-detection-threshold: 60000
       # 批量操作优化
       data-source-properties:
         cachePrepStmts: true
-        prepStmtCacheSize: 250
+        prepStmtCacheSize: 500  # 从250增加到500
         prepStmtCacheSqlLimit: 2048
         useServerPrepStmts: true
         rewriteBatchedStatements: true
+        # 高并发优化
+        useCompression: true
+        socketTimeout: 30000
+        connectTimeout: 10000
   data:
     redis:
       host: 127.0.0.1

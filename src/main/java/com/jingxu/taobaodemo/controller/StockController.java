@@ -34,10 +34,10 @@ public class StockController {
         // 生成随机商品ID (100001-101145, 共1145个商品)
         long productId = 100001L + Math.abs(random.nextInt(6145));
         // 生成随机扣减数量 (1-5)
-        int quantity = 1 + random.nextInt(5);
+
         
         HashMap<Long, Integer> map = new HashMap<>();
-        map.put(productId, quantity);
+        map.put(productId, 1);
         
         return decreaseStock(new StockDto(map));
     }
