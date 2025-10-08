@@ -65,9 +65,9 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                             .toArray(RLock[]::new)
             );
             try {
-                // 优化锁参数：waitTime=50ms, leaseTime=2000ms
+                // 优化锁参数：waitTime=100ms, leaseTime=2000ms
                 // 更快的失败策略，减少等待时间
-                boolean locked = multiLock.tryLock(200, 2000, TimeUnit.MILLISECONDS);
+                boolean locked = multiLock.tryLock(100, 2000, TimeUnit.MILLISECONDS);
                 if (locked) {
                     try {
                         boolean decreased = decreaseStockInRedis(items, redisStock);
@@ -92,6 +92,7 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                                 log.warn("发送消息失败,现重试");
                                 try {
                                     rocketMQTemplate.convertAndSend("toMySql", stocks);
+                                    log.info("重试成功！");
                                 } catch (MessagingException ex) {
                                     log.warn("重试失败，写入重试队列");
                                     try {
@@ -149,7 +150,6 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                     return false;
                 }
             }
-            
             // 使用RAtomicLong进行原子扣减
             for (Map.Entry<Long, Integer> entry : items.entrySet()) {
                 Long productId = entry.getKey();
@@ -157,7 +157,6 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                 // 获取或创建RAtomicLong
                 String atomicKey = "Stock:atomic:" + productId;
                 RAtomicLong atomicStock = redissonClient.getAtomicLong(atomicKey);
-                
                 // 如果原子计数器不存在，初始化为当前库存
                 if (atomicStock.get() == 0) {
                     Integer currentStock = redisStock.get(productId);
@@ -173,11 +172,9 @@ public class StockServiceImpl extends ServiceImpl<StockMapper, Stock> implements
                     atomicStock.addAndGet(deductQuantity);
                     return false;
                 }
-                
                 // 更新MapCache中的值
                 redisStock.put(productId, (int) newStock, 15, TimeUnit.MINUTES);
             }
-            
             return true;
         } catch (Exception e) {
             log.error("扣减库存失败: {}", e.getMessage());
